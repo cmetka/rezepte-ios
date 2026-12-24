@@ -10,6 +10,10 @@ struct PlanView: View {
 
     @State private var pick: SlotPick?
     @State private var suppressTap = false
+    // V1.2.0: Generator-State
+    @State private var generating = false
+    @State private var hinweis: String?
+    @State private var iteration: UInt64 = 0
 
     struct SlotPick: Identifiable {
         let wochentag: Int
@@ -22,14 +26,88 @@ struct PlanView: View {
 
     var body: some View {
         NavigationStack {
-            planList
-                .navigationTitle("Wochenplan")
-                .onboardingGear()
-                .sheet(item: $pick) { p in
-                    RecipePickerView(wochentag: p.wochentag, slot: p.slot)
+            VStack(spacing: 0) {
+                generateButton
+                planList
+            }
+            .navigationTitle("Wochenplan")
+            .onboardingGear()
+            .sheet(item: $pick) { p in
+                RecipePickerView(wochentag: p.wochentag, slot: p.slot)
+            }
+            .overlay {
+                if generating {
+                    FortuneDiveOverlay()
+                        .transition(.opacity)
                 }
+            }
+            .alert("Generator-Hinweis", isPresented: Binding(
+                get: { hinweis != nil },
+                set: { if !$0 { hinweis = nil } }
+            )) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(hinweis ?? "")
+            }
         }
     }
+
+    // MARK: ✨ Woche generieren
+
+    private var generateButton: some View {
+        Button {
+            generiereWoche()
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: "sparkles")
+                Text("Woche generieren")
+                    .font(Theme.serif(17, weight: .semibold))
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 14)
+            .background(RoundedRectangle(cornerRadius: 16).fill(Theme.accent))
+            .foregroundColor(Theme.accentText)
+        }
+        .buttonStyle(.plain)
+        .disabled(generating)
+        .padding(.horizontal, 16)
+        .padding(.top, 8)
+        .padding(.bottom, 4)
+        .accessibilityHint("Ersetzt den Wochenplan durch neu generierte Gerichte.")
+    }
+
+    private func generiereWoche() {
+        guard !generating else { return }
+        generating = true
+        // Deterministische Engine (seeded via weekday + Profil-Hash);
+        // "Neu generieren" iteriert seed++.
+        iteration += 1
+        let prof = profile
+        let iter = iteration
+        // Kurze Fortune-Dive-Animation (1 s), dann gefüllter Plan.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+            let problem = RecipeGeneratorService.wocheGenerieren(
+                context: context, profile: prof, iteration: iter)
+            generating = false
+            hinweis = problem
+        }
+    }
+
+    private func alternativFuer(day: Int, slot: Int) {
+        guard !generating else { return }
+        generating = true
+        iteration += 1
+        let prof = profile
+        let iter = iteration
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+            let problem = RecipeGeneratorService.slotErsetzen(
+                tag: day, slot: slot, context: context, profile: prof, iteration: iter)
+            generating = false
+            hinweis = problem
+        }
+    }
+
+    // MARK: Planliste
 
     private var planList: some View {
         List {
@@ -81,6 +159,23 @@ struct PlanView: View {
                         try? context.save()
                     }
                 }
+                .contextMenu {
+                    Button {
+                        suppressTap = false
+                        alternativFuer(day: day, slot: slot)
+                    } label: {
+                        Label("Alternative generieren", systemImage: "sparkles")
+                    }
+                    Button(role: .destructive) {
+                        suppressTap = false
+                        if let entry {
+                            context.delete(entry)
+                            try? context.save()
+                        }
+                    } label: {
+                        Label("Entfernen", systemImage: "trash")
+                    }
+                }
                 .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                     Button(role: .destructive) {
                         if let entry {
@@ -110,5 +205,41 @@ struct PlanView: View {
                 .buttonStyle(.plain)
             }
         }
+    }
+}
+
+// MARK: Fortune-Dive-Overlay (V1.2.0)
+
+/// Kleine 1-s-Animation waehrend des Generierens: ein funkelnder Kreis
+/// taucht ins Plan-Raster ein.
+struct FortuneDiveOverlay: View {
+    @State private var versinken: CGFloat = -80
+    @State private var drehen: Double = 0
+    @State private var opacity: Double = 0.95
+
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.25)
+            VStack(spacing: 16) {
+                Image(systemName: "sparkles")
+                    .font(.system(size: 44))
+                    .foregroundColor(Theme.heroText)
+                    .rotationEffect(.degrees(drehen))
+                Text("Fortune Dive \u{2026}")
+                    .font(Theme.serifItalic(18, weight: .semibold))
+                    .foregroundColor(Theme.heroText)
+            }
+            .padding(28)
+            .background(RoundedRectangle(cornerRadius: 24).fill(Theme.heroBackground))
+            .offset(y: versinken)
+        }
+        .ignoresSafeArea()
+        .onAppear {
+            withAnimation(.easeInOut(duration: 0.9)) {
+                versinken = 0
+                drehen = 360
+            }
+        }
+        .allowsHitTesting(true)
     }
 }

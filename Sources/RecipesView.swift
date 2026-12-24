@@ -8,6 +8,8 @@ struct RecipesView: View {
     @State private var search = ""
     @State private var showNew = false
     @State private var editing: Recipe?
+    // V1.2.0: Sicht "Nur generierte Rezepte" umschalten.
+    @State private var nurGenerierte = false
 
     private var profile: HouseholdsProfile? { profiles.first }
 
@@ -21,7 +23,8 @@ struct RecipesView: View {
 
     private var filtered: [Recipe] {
         var base = recipes.filter { recipe in
-            !filteredOutByAvoid.contains(where: { $0.persistentModelID == recipe.persistentModelID })
+            (!nurGenerierte || recipe.tags.contains("generiert"))
+                && !filteredOutByAvoid.contains(where: { $0.persistentModelID == recipe.persistentModelID })
         }
         guard !search.isEmpty else { return base }
         base = base.filter {
@@ -34,6 +37,15 @@ struct RecipesView: View {
     var body: some View {
         NavigationStack {
             List {
+                Section {
+                    Toggle(isOn: $nurGenerierte.animation(.default)) {
+                        Label("Nur generierte", systemImage: "sparkles")
+                            .font(.subheadline.weight(.medium))
+                            .foregroundColor(Theme.accentText)
+                    }
+                    .toggleStyle(SwitchToggleStyle(tint: Theme.accent))
+                    .listRowBackground(Theme.accent.opacity(0.10))
+                }
                 if !filteredOutByAvoid.isEmpty {
                     Section {
                         Label {
@@ -66,6 +78,12 @@ struct RecipesView: View {
                         "Keine Rezepte",
                         systemImage: "book.closed",
                         description: Text("Lege mit \u{201e}Neues Rezept\u{201c} dein erstes Rezept an.")
+                    )
+                } else if nurGenerierte && filtered.isEmpty {
+                    ContentUnavailableView(
+                        "Noch keine generierten Rezepte",
+                        systemImage: "sparkles",
+                        description: Text("Tippe im Plan auf \u{201e}\u{2728} Woche generieren\u{201c}, um Gerichte zu erzeugen.")
                     )
                 }
             }

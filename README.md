@@ -42,10 +42,35 @@ kein Login, keine externen Pakete.
   Warnbanner nennt die Anzahl). Der Einkaufs-Fuß zeigt „von X € – Geschätzt:
   Y,ZZ €“ mit Fortschrittsbalken gegen das Wochenbudget und markiert die im
   Assistenten gewählten Märkte (noch reine Markierung).
+- **Rezeptgenerator (V1.2.0)**: Vollständig offline laufender, deterministischer Generator —
+  großer oranger Button **„✨ Woche generieren“** über dem Plan. Er komponiert aus
+  13 Archetypen (Pasta, Auflauf, Bowl, Suppe, Pfanne, Ofen, Curry, warmer Salat,
+  Heißluftfritteuse, Schnellkochtopf, Grill, Mikrowelle, Küchenmaschinen-Teig) und
+  Slot-Bausteinen (Protein, 2 × Gemüse, Sättigungsbeilage, Fett, Würzung) komplette
+  Gerichte mit Name, Zutaten + Mengen, Schritten, Dauer, kcal- und Preisschätzung.
+  Zutaten kommen **ausschließlich** aus dem importierten Preiskatalog. Regeln analog
+  `vorschlaege.regeln()`: Geräte-Superset (Sondergeräte nur, wenn im Profil
+  freigegeben), Ernährungsform strikt (vegan/vegetarisch/pescetarisch/flexitarisch),
+  „Nie auf den Teller“ strikt (auch versteckt in Soßen/Brühe/Fertigprodukten),
+  Kochzeit-Cap, kcal-Ziel ≈ kcalTag × 0,35 je Hauptmahlzeit (±10 %), Kinder rechnen
+  als kleinere Portionen, Keto halbiert die Beilage und verdoppelt das Protein.
+  Budget: nach der Erstkomposition wird die Kostensumme geprüft — darüber hinaus
+  werden teurere Proteine durch günstigere ersetzt bzw. Mengen verschoben;
+  unauflösbar → sauberer Hinweis. Abwechslung: keine Hauptzutat doppelt pro Woche,
+  bereits geplante Gerichte/Kombinationen werden gemieden. Random ist über
+  Seed = Wochentag + Profil-Hash deterministisch, lange auf einen Planeintrag
+  tippen → „✨ Alternative generieren“ füllt nur diesen Slot neu (Iteration erhöht
+  den Seed). Beim Generieren läuft eine kurze Fortune-Dive-Animation (1 s); alle
+  erzeugten Rezepte landen in der Bibliothek mit Tag `generiert` + Archetyp +
+  Merkmalen. Im Rezepte-Tab blendet die Ansicht „✨ Nur generierte“ auf die
+  Generator-Treffer.
+- **Eigenes App-Icon (V1.2.0)**: Die App erhält ihr eigenes Icon (1024 × 1024,
+  Asset-Katalog `Assets.xcassets/AppIcon.appiconset`, universelles Single-Size-Icon,
+  kompiliert via `ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon`).
 
 ## Technisches
 
-- Bundle-ID: `de.cmetka.rezepte`, Version 1.1.0
+- Bundle-ID: `de.cmetka.rezepte`, Version 1.2.0
 - iOS Deployment Target: 17.0, iPhone, Portrait only
 - SwiftData-Modelle: `Recipe` (Codable-`Ingredient`-Array, Schritte als Text,
   seit 1.1 optional `dauerMin`/`kcal`/`tags`),
@@ -96,13 +121,13 @@ xcodebuild -project Rezepte.xcodeproj -scheme Rezepte -configuration Release \
 `.github/workflows/build.yml` läuft auf `macos-14` (Push auf `main` +
 manuell), generiert das Projekt mit xcodegen, baut mit `xcodebuild` gegen
 `generic/platform=iOS` (Release) und paketiert ein **signierungsloses** IPA:
-`Rezepte-1.1.0-unsigned.ipa`. Das IPA ist als Actions-Artifact abgelegt.
+`Rezepte-1.2.0-unsigned.ipa`. Das IPA ist als Actions-Artifact abgelegt.
 
 ## Installation per SideStore
 
 Das IPA ist **nicht signiert** (`CODE_SIGNING_ALLOWED=NO`):
 
-1. Artifact `Rezepte-1.1.0-unsigned.ipa` herunterladen.
+1. Artifact `Rezepte-1.2.0-unsigned.ipa` herunterladen.
 2. IPA am Gerät (oder per AltServer/SideStore auf dem Mac) mit der eigenen
    Apple-ID neu signieren und installieren — SideStore resigniert die App
    direkt auf dem iPhone (Free Developer Account reicht, 7-Tage-Signatur).
