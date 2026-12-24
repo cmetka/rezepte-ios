@@ -592,22 +592,34 @@ final class SyncService: ObservableObject {
     /// RAW-Crawler-Zeilen (markt="Lidl"/"Netto", teils fehlerhafte Mengen/
     /// Grundpreise) duerfen NICHT in Kosten-, Budget- oder Generatorrechnungen
     /// einfliessen und werden daher bewusst nicht geliefert.
-    func fetchValidatedCatalog(limit: Int = 2000) async -> [PriceCatalogRow] {
-        do {
-            let rows: [PriceCatalogRow] = try await client.database
-                .from("price_catalog")
-                .select()
-                .or("markt.is.null,markt.eq.\"\"")
-                .order("zutat", ascending: true)
-                .limit(limit)
-                .execute()
-                .value
-            lastError = nil
-            return rows
-        } catch {
-            lastError = Self.describe(error)
-            return []
+    ///
+    /// Supabase/PostgREST liefert serverseitig hoechstens 1000 Zeilen pro
+    /// Abfrage — daher wird hier SEITENWEISE (.range) geladen, bis eine
+    /// Seite unvollstaendig ist (oder das Sicherheitslimit erreicht ist).
+    func fetchValidatedCatalog(pageSize: Int = 1000, maxPages: Int = 10) async -> [PriceCatalogRow] {
+        var alle: [PriceCatalogRow] = []
+        for seite in 0..<maxPages {
+            let von = seite * pageSize
+            let bis = von + pageSize - 1
+            do {
+                let teil: [PriceCatalogRow] = try await client.database
+                    .from("price_catalog")
+                    .select()
+
+                    .order("zutat", ascending: true)
+                    .range(from: von, to: bis)
+                    .execute()
+                    .value
+                alle.append(contentsOf: teil.filter { ($0.markt ?? "").isEmpty })
+                lastError = nil
+                if teil.count < pageSize { break } // letzte (unvollstaendige) Seite
+            } catch {
+                lastError = Self.describe(error)
+                // Teilergebnis behalten: bereits geladene Seiten bleiben nutzbar
+                break
+            }
         }
+        return alle
     }
 
     // MARK: - Helpers
