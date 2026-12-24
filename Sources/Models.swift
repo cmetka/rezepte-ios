@@ -24,13 +24,29 @@ final class Recipe {
     /// Mehrzeiliger Zubereitungstext.
     var steps: String
 
+    // V1.1: Profil-relevante Merkmale (optional, fuer Badges/Filters).
+    /// Gesamtdauer in Minuten (optional).
+    var dauerMin: Int?
+    /// Kalorien pro Portion (optional).
+    var kcal: Int?
+    /// Freie Schlagworte, z. B. "viel_fleisch", "schnell", "leicht".
+    var tags: [String]
+
     @Relationship(deleteRule: .cascade, inverse: \PlanEntry.recipe)
     var planEntries: [PlanEntry]
 
-    init(name: String, ingredients: [Ingredient], steps: String) {
+    init(name: String,
+         ingredients: [Ingredient],
+         steps: String,
+         dauerMin: Int? = nil,
+         kcal: Int? = nil,
+         tags: [String] = []) {
         self.name = name
         self.ingredients = ingredients
         self.steps = steps
+        self.dauerMin = dauerMin
+        self.kcal = kcal
+        self.tags = tags
         self.planEntries = []
     }
 }
@@ -97,5 +113,68 @@ final class PriceOverride {
     init(zutatKey: String, preis: Double) {
         self.zutatKey = zutatKey
         self.preis = preis
+    }
+}
+
+/// Haushaltsprofil des Onboarding-Assistenten (V1.1) — genau eine Zeile.
+/// Alle Auswahl-IDs sind stabile Kleinschreibungs-Schluessel.
+@Model
+final class HouseholdsProfile {
+    var id: UUID
+
+    /// Schritt 1: Maerkte ("lidl", "netto") — derzeit nur Markierung im Warenkorb.
+    var maerkte: Set<String>
+    /// Schritt 2: Wochenbudget in EUR (10...250).
+    var wochenbudget: Int
+    /// Schritt 2: Personenzahl (1...8).
+    var personen: Int
+    /// Schritt 2: Haushalt mit Kindern?
+    var kinder: Bool
+    /// Schritt 3: Geraete ("herd", "backofen", "heissluftfritteuse", "mikrowelle",
+    /// "kuechenmaschine", "schnellkochtopf", "grill").
+    var geraete: Set<String>
+    /// Schritt 4: Ziel ("egal", "abnehmen", "muskeln", "halten").
+    var ziel: String?
+    /// Schritt 4: Kalorienzielpflege aktiv?
+    var kcalAktiv: Bool
+    /// Schritt 4: Kalorienziel (1200...4200, Schrittweite 100).
+    var kcalZiel: Int?
+    /// Schritt 4: Ernaehrungsform ("alles", "flexitarisch", "pescetarisch",
+    /// "vegetarisch", "vegan").
+    var ernaehrungsform: String
+    /// Schritt 4: "Nie auf den Teller" ("fisch", "meeresfruechte", "schwein",
+    /// "alkohol", "laktose", "gluten", "nuesse", "ei").
+    var gemieden: Set<String>
+    /// Schritt 5: Schwerpunkte ("keto", "ballaststoffreich", "eiweissreich",
+    /// "viel_fleisch", "leicht", "schnell", "kinder", "vorkochen").
+    var schwerpunkte: Set<String>
+    /// Schritt 5: Kochzeiten ("bis15", "bis30", "bis45", "bis60", "mind60").
+    var kochzeiten: Set<String>
+
+    init(maerkte: Set<String> = [],
+         wochenbudget: Int = 50,
+         personen: Int = 2,
+         kinder: Bool = false,
+         geraete: Set<String> = [],
+         ziel: String? = nil,
+         kcalAktiv: Bool = false,
+         kcalZiel: Int? = nil,
+         ernaehrungsform: String = "alles",
+         gemieden: Set<String> = [],
+         schwerpunkte: Set<String> = [],
+         kochzeiten: Set<String> = []) {
+        self.id = UUID()
+        self.maerkte = maerkte
+        self.wochenbudget = wochenbudget
+        self.personen = personen
+        self.kinder = kinder
+        self.geraete = geraete
+        self.ziel = ziel
+        self.kcalAktiv = kcalAktiv
+        self.kcalZiel = kcalZiel
+        self.ernaehrungsform = ernaehrungsform
+        self.gemieden = gemieden
+        self.schwerpunkte = schwerpunkte
+        self.kochzeiten = kochzeiten
     }
 }

@@ -5,6 +5,9 @@ struct ShoppingView: View {
     @Query private var entries: [PlanEntry]
     @Query private var catalogPrices: [CatalogPrice]
     @Query private var overrides: [PriceOverride]
+    @Query private var profiles: [HouseholdsProfile]
+
+    private var profile: HouseholdsProfile? { profiles.first }
 
     /// Abgehakte Positionen: nur im Speicher, nicht persistiert.
     @State private var checked: Set<String> = []
@@ -32,6 +35,7 @@ struct ShoppingView: View {
                 }
             }
             .navigationTitle("Einkauf")
+            .onboardingGear()
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     Button {
@@ -62,15 +66,58 @@ struct ShoppingView: View {
             } header: {
                 Text("Woche \u{2013} gesamt")
             } footer: {
-                if let total = totalPriceText {
-                    Text("Gesch\u{e4}tzt: \(total)")
-                        .font(.headline)
-                } else {
-                    Text("Preise folgen, sobald die Zutaten im Katalog gefunden werden.")
-                }
+                shoppingFooter
             }
         }
         .animation(.default, value: checked)
+    }
+
+    /// Footer mit Schaetzung, Budget-"von"-Etikett + Fortschrittsbalken und
+    /// Markierung der gewaehkten Maerkte.
+    @ViewBuilder
+    private var shoppingFooter: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if let total = totalPriceText {
+                if let profile {
+                    HStack(spacing: 6) {
+                        Text("von \(profile.wochenbudget) \u{20ac} \u{2013} Gesch\u{e4}tzt: \(total)")
+                            .font(.headline)
+                    }
+                    ProgressView(value: min(totalEstimated / Double(max(profile.wochenbudget, 1)), 1.0))
+                        .progressViewStyle(.linear)
+                        .tint(Theme.accent)
+                        .animation(.easeInOut, value: totalEstimated)
+                } else {
+                    Text("Gesch\u{e4}tzt: \(total)")
+                        .font(.headline)
+                }
+            } else {
+                Text("Preise folgen, sobald die Zutaten im Katalog gefunden werden.")
+            }
+
+            if let profile, !profile.maerkte.isEmpty {
+                // Maerkte wirken bisher nur als Markierung im Warenkorb.
+                HStack(spacing: 6) {
+                    Text("\u{1f6d2}")
+                    ForEach(ProfileOptions.maerkte.filter { profile.maerkte.contains($0.id) }, id: \.id) { m in
+                        Text(m.titel)
+                            .font(.caption2.weight(.semibold))
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 3)
+                            .background(Capsule().fill(Theme.accent.opacity(0.14)))
+                            .overlay(Capsule().strokeBorder(Theme.accent.opacity(0.35), lineWidth: 1))
+                            .foregroundColor(Theme.accentText)
+                    }
+                    Text("(Markierung)")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+
+    private var totalEstimated: Double {
+        items.compactMap { effectivePrice(for: $0) }.reduce(0, +)
     }
 
     @ViewBuilder

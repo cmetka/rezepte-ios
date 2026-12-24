@@ -26,15 +26,34 @@ kein Login, keine externen Pakete.
   Zutatenschlüssel) oder per „Katalogwert wiederherstellen“ widerrufen.
 - Beim ersten Start werden 6 Beispielrezepte angelegt (u. a. Spaghetti Carbonara,
   Kartoffelsuppe, Chili sin Carne).
+- **Onboarding-Assistent (V1.1)**: 5 Schritte (Markt › Budget › Küche › Wie du
+  isst › Vorlieben) mit Segmentleiste, Serif-Headlines und Dashboard-Design.
+  Er erscheint nach dem Seed beim ersten Start und lässt sich jederzeit über
+  das Zahnrad in der Navigationsleiste erneut öffnen.
+- **Dashboard-Theme (V1.1)**: Akzent #ff7a3d (Pills/Buttons/Hero), dunkle
+  Hero-Kacheln #24213a mit Creme-Schrift #f6f1ea, helle Karten (#fff) auf
+  Fläche #faf8f5, Radien 16/24, Pills voll gerundet, Serif-Headlines mit
+  kursivem Akzent.
+- **Profil-Wirkung (V1.1)**: Rezepte tragen optionale Merkmale (Dauer in Min.,
+  kcal pro Portion, frei vergerbare Tags). Passt ein Merkmal zum Profil,
+  zeigen Plan-Auswahl und Rezeptdetail Badge-Pills (⚡ ≤ 30 Min, 🪶 ≤ 600 kcal,
+  🥩 protein-/fleischlastig …). Rezeptliste und Plan-Auswahl blenden Rezepte
+  aus, die eine „Nie-auf-den-Teller“-Kategorie treffen (🐞→⚠️ kleines
+  Warnbanner nennt die Anzahl). Der Einkaufs-Fuß zeigt „von X € – Geschätzt:
+  Y,ZZ €“ mit Fortschrittsbalken gegen das Wochenbudget und markiert die im
+  Assistenten gewählten Märkte (noch reine Markierung).
 
 ## Technisches
 
-- Bundle-ID: `de.cmetka.rezepte`, Version 1.0.0
+- Bundle-ID: `de.cmetka.rezepte`, Version 1.1.0
 - iOS Deployment Target: 17.0, iPhone, Portrait only
-- SwiftData-Modelle: `Recipe` (Codable-`Ingredient`-Array, Schritte als Text),
+- SwiftData-Modelle: `Recipe` (Codable-`Ingredient`-Array, Schritte als Text,
+  seit 1.1 optional `dauerMin`/`kcal`/`tags`),
   `PlanEntry` (wochentag 0–6, slot 0–2, Beziehung zu `Recipe`),
-  `CatalogPrice` (Preiskatalog je Zutat inkl. Grundpreis) und
-  `PriceOverride` (manuelle Preise, Schlüssel = Zutat case-insensitive)
+  `CatalogPrice` (Preiskatalog je Zutat inkl. Grundpreis),
+  `PriceOverride` (manuelle Preise, Schlüssel = Zutat case-insensitive) und
+  `HouseholdsProfile` (einzelne Zeile: Märkte, Budget, Personen, Geräte,
+  Ziel, kcal-Ziel, Ernährungsform, Gemiedenes, Schwerpunkte, Kochzeiten)
 - Info.plist (UIApplicationSceneManifest, Portrait) wird von **xcodegen**
   generiert — das Xcode-Projekt selbst liegt nicht im Repo.
 
@@ -77,13 +96,13 @@ xcodebuild -project Rezepte.xcodeproj -scheme Rezepte -configuration Release \
 `.github/workflows/build.yml` läuft auf `macos-14` (Push auf `main` +
 manuell), generiert das Projekt mit xcodegen, baut mit `xcodebuild` gegen
 `generic/platform=iOS` (Release) und paketiert ein **signierungsloses** IPA:
-`Rezepte-1.0.0-unsigned.ipa`. Das IPA ist als Actions-Artifact abgelegt.
+`Rezepte-1.1.0-unsigned.ipa`. Das IPA ist als Actions-Artifact abgelegt.
 
 ## Installation per SideStore
 
 Das IPA ist **nicht signiert** (`CODE_SIGNING_ALLOWED=NO`):
 
-1. Artifact `Rezepte-1.0.0-unsigned.ipa` herunterladen.
+1. Artifact `Rezepte-1.1.0-unsigned.ipa` herunterladen.
 2. IPA am Gerät (oder per AltServer/SideStore auf dem Mac) mit der eigenen
    Apple-ID neu signieren und installieren — SideStore resigniert die App
    direkt auf dem iPhone (Free Developer Account reicht, 7-Tage-Signatur).

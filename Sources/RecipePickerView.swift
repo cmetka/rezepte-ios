@@ -8,27 +8,59 @@ struct RecipePickerView: View {
 
     @State private var search = ""
 
+    @Query private var profiles: [HouseholdsProfile]
+
     let wochentag: Int
     let slot: Int
 
+    private var profile: HouseholdsProfile? { profiles.first }
+
     private var filtered: [Recipe] {
-        guard !search.isEmpty else { return recipes }
-        return recipes.filter { $0.name.localizedCaseInsensitiveContains(search) }
+        var base = recipes
+        if let profile, !profile.gemieden.isEmpty {
+            base = base.filter { recipe in
+                AvoidRules.firstHit(categories: profile.gemieden, recipe: recipe) == nil
+            }
+        }
+        guard !search.isEmpty else { return base }
+        return base.filter { $0.name.localizedCaseInsensitiveContains(search) }
+    }
+
+    private var hiddenCount: Int {
+        guard let profile, !profile.gemieden.isEmpty else { return 0 }
+        return recipes.filter { recipe in
+            AvoidRules.firstHit(categories: profile.gemieden, recipe: recipe) != nil
+        }.count
     }
 
     var body: some View {
         NavigationStack {
-            List(filtered) { recipe in
-                Button {
-                    assign(recipe)
-                    dismiss()
-                } label: {
-                    HStack {
-                        Text(recipe.name)
-                            .multilineTextAlignment(.leading)
-                        Spacer()
-                        Image(systemName: "plus.circle")
-                            .foregroundStyle(.tint)
+            List {
+                if hiddenCount > 0 {
+                    Label {
+                        Text("\(hiddenCount) Rezept(e) wegen \u{201e}Nie auf den Teller\u{201c} gefiltert.")
+                    } icon: {
+                        Text("\u{26a0}\u{fe0f}")
+                    }
+                    .font(.footnote)
+                    .foregroundColor(.orange)
+                }
+                ForEach(filtered) { recipe in
+                    Button {
+                        assign(recipe)
+                        dismiss()
+                    } label: {
+                        HStack {
+                            Text(recipe.name)
+                                .multilineTextAlignment(.leading)
+                            Spacer()
+                            ForEach(Array(RecipeBadges.badges(for: recipe, profile: profile).prefix(2).enumerated()),
+                                    id: \.offset) { _, badge in
+                                Text(badge.emoji)
+                            }
+                            Image(systemName: "plus.circle")
+                                .foregroundStyle(.tint)
+                        }
                     }
                 }
             }

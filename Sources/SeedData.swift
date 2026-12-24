@@ -13,17 +13,24 @@ enum SeedData {
 
     private static func recipe(_ name: String,
                                ingredients: [(String, String, String)],
-                               steps: String) -> Recipe {
+                               steps: String,
+                               dauerMin: Int? = nil,
+                               kcal: Int? = nil,
+                               tags: [String] = []) -> Recipe {
         Recipe(
             name: name,
             ingredients: ingredients.map { Ingredient(amount: $0.0, unit: $0.1, name: $0.2) },
-            steps: steps
+            steps: steps,
+            dauerMin: dauerMin,
+            kcal: kcal,
+            tags: tags
         )
     }
 
     static func allRecipes() -> [Recipe] {
         [
-            recipe("Spaghetti Carbonara", ingredients: [
+            recipe("Spaghetti Carbonara", dauerMin: 25, kcal: 720,
+                   tags: ["viel_fleisch", "eiweissreich"], ingredients: [
                 ("400", "g", "Spaghetti"),
                 ("150", "g", "Speck (Guanciale oder Bauchspeck)"),
                 ("4", "Stk", "Eigelb"),
@@ -37,7 +44,8 @@ Spaghetti abgie\u{df}en, sofort mit dem Speck vermengen und von der Herdplatte n
 Ei-K\u{e4}se-Mischung mit etwas Nudelwasser unters R\u{fc}hren geben, bis eine cremige Sauce entsteht. Nicht mehr aufkochen, sonst gerinnt das Ei.
 """),
 
-            recipe("Kartoffelsuppe", ingredients: [
+            recipe("Kartoffelsuppe", dauerMin: 40, kcal: 380,
+                   tags: ["ballaststoffreich", "leicht"], ingredients: [
                 ("800", "g", "mehligkochende Kartoffeln"),
                 ("2", "Stk", "Karotten"),
                 ("1", "Stk", "Zwiebel"),
@@ -53,7 +61,8 @@ Ca. 20 Minuten weich kochen, dann Sahne zugeben und alles glatt p\u{fc}rieren.
 Mit Salz und Pfeffer abschmecken und mit gehackter Petersilie servieren.
 """),
 
-            recipe("Ofengem\u{fc}se mit Paprika", ingredients: [
+            recipe("Ofengem\u{fc}se mit Paprika", dauerMin: 45, kcal: 350,
+                   tags: ["ballaststoffreich", "leicht"], ingredients: [
                 ("500", "g", "K\u{fc}rbis"),
                 ("2", "Stk", "rote Paprika"),
                 ("300", "g", "Zucchini"),
@@ -69,7 +78,8 @@ Im Ofen ca. 30\u{2013}35 Minuten rosa gebraten und leicht karamellisiert garen.
 Hei\u{df} servieren, dazu passt Baguette oder Joghurt-Dip.
 """),
 
-            recipe("Bowl mit H\u{e4}hnchen", ingredients: [
+            recipe("Bowl mit H\u{e4}hnchen", dauerMin: 30, kcal: 650,
+                   tags: ["eiweissreich", "viel_fleisch"], ingredients: [
                 ("300", "g", "Reis"),
                 ("400", "g", "H\u{e4}hnchenbrustfilet"),
                 ("1", "Stk", "Avocado"),
@@ -85,7 +95,8 @@ Alle Komponenten in Schalen anrichten und mit Limettensaft betr\u{e4}ufeln.
 Nach Belieben mit Sesam und Chili-Flocken bestreuen.
 """),
 
-            recipe("Pfannkuchen", ingredients: [
+            recipe("Pfannkuchen", dauerMin: 25, kcal: 480,
+                   tags: ["kinder", "schnell"], ingredients: [
                 ("250", "g", "Mehl"),
                 ("300", "ml", "Milch"),
                 ("3", "Stk", "Eier"),
@@ -100,7 +111,8 @@ Von jeder Seite goldbraun backen und warm halten, bis der Teig aufgebraucht ist.
 Mit Apfelmus, Marmelade oder Zimt-Zucker servieren.
 """),
 
-            recipe("Chili sin Carne", ingredients: [
+            recipe("Chili sin Carne", dauerMin: 35, kcal: 560,
+                   tags: ["ballaststoffreich", "vegan", "vorkochen"], ingredients: [
                 ("240", "g", "Kidneybohnen (abgetropft)"),
                 ("400", "g", "gehackte Tomaten aus der Dose"),
                 ("150", "g", "Mais aus der Dose"),

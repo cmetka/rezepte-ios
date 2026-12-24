@@ -4,6 +4,9 @@ import SwiftData
 struct PlanView: View {
     @Environment(\.modelContext) private var context
     @Query private var entries: [PlanEntry]
+    @Query private var profiles: [HouseholdsProfile]
+
+    private var profile: HouseholdsProfile? { profiles.first }
 
     @State private var pick: SlotPick?
     @State private var suppressTap = false
@@ -21,6 +24,7 @@ struct PlanView: View {
         NavigationStack {
             planList
                 .navigationTitle("Wochenplan")
+                .onboardingGear()
                 .sheet(item: $pick) { p in
                     RecipePickerView(wochentag: p.wochentag, slot: p.slot)
                 }
@@ -51,6 +55,12 @@ struct PlanView: View {
                         .frame(width: 84, alignment: .leading)
                     Text(recipe.name)
                         .multilineTextAlignment(.leading)
+                    // Warnmarker, wenn das Rezept eine gemiedene Kategorie trifft.
+                    if let profile,
+                       !profile.gemieden.isEmpty,
+                       AvoidRules.firstHit(categories: profile.gemieden, recipe: recipe) != nil {
+                        Text("\u{26a0}\u{fe0f}").font(.footnote)
+                    }
                     Spacer()
                     Image(systemName: "chevron.right")
                         .font(.footnote)
