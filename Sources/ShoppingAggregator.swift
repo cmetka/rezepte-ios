@@ -4,6 +4,12 @@ import SwiftData
 struct ShoppingItem: Identifiable {
     let key: String
     let display: String
+    /// Klartext-Name der Zutat (fuer Preiskatalog-Match).
+    let name: String
+    /// Gesamtmenge bezogen auf `baseUnit` (g/ml bzw. Stueckzaehler bei "sonst").
+    let baseQty: Double
+    /// Basiseinheit: "g", "ml" oder z.B. "stk"/"el" (kleingeschrieben).
+    let baseUnit: String
     var id: String { key }
 }
 
@@ -37,7 +43,13 @@ enum ShoppingAggregator {
         var items: [ShoppingItem] = []
         for key in order {
             if let bucket = buckets[key] {
-                items.append(ShoppingItem(key: key, display: bucket.display()))
+                items.append(ShoppingItem(
+                    key: key,
+                    display: bucket.display(),
+                    name: bucket.nameRaw,
+                    baseQty: bucket.baseQuantity(),
+                    baseUnit: bucket.baseUnit()
+                ))
             }
         }
         return items.sorted {
@@ -123,6 +135,29 @@ private struct Bucket {
         case .other:
             return unitRaw.isEmpty ? amountText + " " + nameRaw
                                    : amountText + " " + unitRaw + " " + nameRaw
+        }
+    }
+
+    /// Menge bezogen auf `baseUnit()` (Gramm, Milliliter oder Stueck/Loeffel-Zaehler).
+    func baseQuantity() -> Double {
+        switch kind {
+        case .mass, .volume, .other:
+            return total
+        }
+    }
+
+    /// Basiseinheit fuer Preiskatalog-Vergleich: "g", "ml" oder die
+    /// kleingeschriebene Original-Einheit (z.B. "stk", "el").
+    func baseUnit() -> String {
+        switch kind {
+        case .mass:
+            return "g"
+        case .volume:
+            return "ml"
+        case .other:
+            let lower = unitRaw.lowercased()
+            if ["st", "stk", "st\u{fc}ck"].contains(lower) { return "stk" }
+            return lower
         }
     }
 

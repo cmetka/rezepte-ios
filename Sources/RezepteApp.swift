@@ -7,6 +7,6 @@ struct RezepteApp: App {
         WindowGroup {
             ContentView()
         }
-        .modelContainer(for: [Recipe.self, PlanEntry.self])
+        .modelContainer(for: [Recipe.self, PlanEntry.self, CatalogPrice.self, PriceOverride.self])
     }
 }

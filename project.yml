@@ -18,6 +18,7 @@ targets:
     platform: iOS
     sources:
       - Sources
+      - Prices
     info:
       path: Config/Info.plist
       properties:

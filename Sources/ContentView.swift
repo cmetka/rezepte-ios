@@ -15,6 +15,7 @@ struct ContentView: View {
         }
         .task {
             SeedData.seedIfNeeded(context: context)
+            CatalogImporter.importIfNeeded(context: context)
         }
     }
 }
