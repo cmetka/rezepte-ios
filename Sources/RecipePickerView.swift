@@ -4,6 +4,7 @@ import SwiftData
 struct RecipePickerView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
+    @EnvironmentObject private var auth: AuthService
     @Query(sort: \Recipe.name) private var recipes: [Recipe]
 
     @State private var search = ""
@@ -16,7 +17,7 @@ struct RecipePickerView: View {
     private var profile: HouseholdsProfile? { profiles.first }
 
     private var filtered: [Recipe] {
-        var base = recipes
+        var base = recipes.filter { !$0.isTrashed }
         if let profile, !profile.gemieden.isEmpty {
             base = base.filter { recipe in
                 AvoidRules.firstHit(categories: profile.gemieden, recipe: recipe) == nil
@@ -87,7 +88,14 @@ struct RecipePickerView: View {
         )
         let existing = (try? context.fetch(descriptor)) ?? []
         for entry in existing {
-            context.delete(entry)
+            if entry.isTrashed {
+                // Zeile fuer denselben Slot wiederbelebt wird unten via
+                // Neuanlage mit week_start — hier endgueltig raumraeumen.
+                context.delete(entry)
+            } else {
+                TrashService.removePlanEntry(entry, context: context,
+                                             loggedIn: auth.isLoggedIn)
+            }
         }
         context.insert(PlanEntry(wochentag: wochentag, slot: slot, recipe: recipe))
         try? context.save()

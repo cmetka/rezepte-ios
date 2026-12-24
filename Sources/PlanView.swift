@@ -2,7 +2,9 @@ import SwiftUI
 import SwiftData
 
 struct PlanView: View {
+    @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
+    @EnvironmentObject private var auth: AuthService
     @Query private var entries: [PlanEntry]
     @Query private var profiles: [HouseholdsProfile]
 
@@ -87,7 +89,8 @@ struct PlanView: View {
         // Kurze Fortune-Dive-Animation (1 s), dann gefüllter Plan.
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
             let problem = RecipeGeneratorService.wocheGenerieren(
-                context: context, profile: prof, iteration: iter)
+                context: context, profile: prof, iteration: iter,
+                loggedIn: auth.isLoggedIn)
             generating = false
             hinweis = problem
         }
@@ -101,7 +104,8 @@ struct PlanView: View {
         let iter = iteration
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
             let problem = RecipeGeneratorService.slotErsetzen(
-                tag: day, slot: slot, context: context, profile: prof, iteration: iter)
+                tag: day, slot: slot, context: context, profile: prof, iteration: iter,
+                loggedIn: auth.isLoggedIn)
             generating = false
             hinweis = problem
         }
@@ -123,7 +127,7 @@ struct PlanView: View {
 
     @ViewBuilder
     private func slotRow(day: Int, slot: Int) -> some View {
-        let entry = entries.first { $0.wochentag == day && $0.slot == slot }
+        let entry = entries.first { $0.wochentag == day && $0.slot == slot && !$0.isTrashed }
         Group {
             if let recipe = entry?.recipe {
                 HStack {
@@ -155,8 +159,8 @@ struct PlanView: View {
                 .onLongPressGesture(minimumDuration: 0.45) {
                     suppressTap = true
                     if let entry {
-                        context.delete(entry)
-                        try? context.save()
+                        TrashService.removePlanEntry(entry, context: context,
+                                                     loggedIn: auth.isLoggedIn)
                     }
                 }
                 .contextMenu {
@@ -169,8 +173,8 @@ struct PlanView: View {
                     Button(role: .destructive) {
                         suppressTap = false
                         if let entry {
-                            context.delete(entry)
-                            try? context.save()
+                            TrashService.removePlanEntry(entry, context: context,
+                                                         loggedIn: auth.isLoggedIn)
                         }
                     } label: {
                         Label("Entfernen", systemImage: "trash")
@@ -179,8 +183,8 @@ struct PlanView: View {
                 .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                     Button(role: .destructive) {
                         if let entry {
-                            context.delete(entry)
-                            try? context.save()
+                            TrashService.removePlanEntry(entry, context: context,
+                                                         loggedIn: auth.isLoggedIn)
                         }
                     } label: {
                         Label("Entfernen", systemImage: "trash")

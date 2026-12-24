@@ -1246,13 +1246,14 @@ enum RecipeGeneratorService {
     @MainActor
     @discardableResult
     static func wocheGenerieren(context: ModelContext, profile: HouseholdsProfile?,
-                                iteration: UInt64) -> String? {
+                                iteration: UInt64, loggedIn: Bool = false) -> String? {
         let pantry = RecipeGenerator.ladePantry(context: context)
         guard !pantry.items.isEmpty else {
-            return "Kein Preiskatalog vorhanden \u2014 der Generator braucht Artikel aus dem Katalog."
+            return "Kein Preiskatalog vorhanden \u{2014} der Generator braucht Artikel aus dem Katalog."
         }
         let regeln = Rules.aus(profile: profile)
-        let bestehende = (try? context.fetch(FetchDescriptor<PlanEntry>())) ?? []
+        let bestehende = ((try? context.fetch(FetchDescriptor<PlanEntry>())) ?? [])
+            .filter { !$0.isTrashed }
         var namen: Set<String> = []
         for e in bestehende {
             if let r = e.recipe { namen.insert(r.name) }
@@ -1263,8 +1264,11 @@ enum RecipeGeneratorService {
                                                   seed: seed, existingNames: namen)
         let dishes = generator.generiereWoche()
 
-        // Alten Plan leeren (Rezepte bleiben in der Bibliothek).
-        for e in bestehende { context.delete(e) }
+        // Alten Plan leeren (Rezepte bleiben in der Bibliothek) — eingeloggte
+        // Konten via Soft-Delete, damit der Sync die Loeschung spiegelt.
+        for e in bestehende {
+            TrashService.removePlanEntry(e, context: context, loggedIn: loggedIn)
+        }
         schreibe(dishes: dishes, context: context)
 
         let hinweise = generator.hints
@@ -1276,13 +1280,15 @@ enum RecipeGeneratorService {
     @MainActor
     @discardableResult
     static func slotErsetzen(tag: Int, slot: Int, context: ModelContext,
-                             profile: HouseholdsProfile?, iteration: UInt64) -> String? {
+                             profile: HouseholdsProfile?, iteration: UInt64,
+                             loggedIn: Bool = false) -> String? {
         let pantry = RecipeGenerator.ladePantry(context: context)
         guard !pantry.items.isEmpty else {
             return "Kein Preiskatalog vorhanden \u2014 der Generator braucht Artikel aus dem Katalog."
         }
         let regeln = Rules.aus(profile: profile)
-        let bestehende = (try? context.fetch(FetchDescriptor<PlanEntry>())) ?? []
+        let bestehende = ((try? context.fetch(FetchDescriptor<PlanEntry>())) ?? [])
+            .filter { !$0.isTrashed }
         var namen: Set<String> = []
         var belegtKeys: Set<String> = []
         for e in bestehende {
@@ -1302,9 +1308,9 @@ enum RecipeGeneratorService {
         guard let dish = generator.generiereErsatz(tag: tag, slot: slot) else {
             return generator.hints.first
         }
-        // Alten Eintrag entfernen, neuen schreiben.
-        if let alt = bestehende.first(where: { $0.wochentag == tag && $0.slot == slot }) {
-            context.delete(alt)
+        // Alten Eintrag entfernen, neuen schreiben (soft, wenn synchronisiert).
+        if let alt = bestehende.first(where: { $0.wochentag == tag && $0.slot == slot && !$0.isTrashed }) {
+            TrashService.removePlanEntry(alt, context: context, loggedIn: loggedIn)
         }
         schreibe(dishes: [dish], context: context)
         return generator.hints.first
@@ -1325,7 +1331,9 @@ enum RecipeGeneratorService {
                 steps: d.schritte.joined(separator: "\n\n"),
                 dauerMin: d.dauerMin,
                 kcal: d.kcalPP > 0 ? Int(d.kcalPP.rounded()) : nil,
-                tags: tags
+                tags: tags,
+                kategorie: d.archetyp,
+                portionen: Int(d.esser)
             )
             context.insert(rezept)
             let entry = PlanEntry(wochentag: d.tag, slot: d.slot, recipe: rezept)

@@ -11,6 +11,7 @@ struct OnboardingWizardView: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
+    @EnvironmentObject private var auth: AuthService
 
     @State private var step = 0
 
@@ -420,6 +421,10 @@ struct OnboardingWizardView: View {
         }
         try? context.save()
         UserDefaults.standard.set(true, forKey: "hasCompletedOnboarding")
+        if auth.isLoggedIn {
+            // Nur eingeloggte Konten: Profil sofort rausschieben.
+            Task { await SyncService.shared.pushProfileAfterOnboarding(context: context) }
+        }
         dismiss()
     }
 }

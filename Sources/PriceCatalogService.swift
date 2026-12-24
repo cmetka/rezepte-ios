@@ -168,10 +168,17 @@ enum CatalogImporter {
 
     /// Erzeugt aus den Roheintraegen pro Zutat genau einen `CatalogPrice`
     /// mit dem kleinsten Grundpreis.
+    ///
+    /// PREISKATALOG-REGEL: Nur VALIDIERTE Zeilen (markt leer/null) duerfen
+    /// in Berechnungen einfliesst — RAW-Crawler-Zeilen mit markt ("Lidl",
+    /// "Netto", ...) haben teils fehlerhafte Mengen/Grundpreise und werden
+    /// bewusst nicht importiert (Anzeige waere nur mit explizitem
+    /// Markt-Filter; existiert noch nicht).
     static func importCatalog(entries: [CatalogEntry], context: ModelContext) throws {
         // key: zutatKey + "|" + einheit --> bester Grundpreis (EUR je Basiseinheit)
         var best: [String: (entry: CatalogEntry, unitPrice: Double)] = [:]
         for entry in entries {
+            guard entry.markt.isEmpty else { continue } // nur validierte Zeilen
             let key = entry.zutat.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
                 + "\u{31}" + entry.einheit
             let unitPrice = Double(entry.preisCent) / 100.0 / entry.menge

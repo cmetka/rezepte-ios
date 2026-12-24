@@ -129,26 +129,27 @@ struct FlowLayout: Layout {
     }
 }
 
-// MARK: - Onboarding-Zahnrad
+// MARK: - Einstellungs-Zahnrad
 
-/// Zahnrad in der Navigationsleiste: oeffnet den Onboarding-Assistenten jederzeit.
+/// Zahnrad in der Navigationsleiste: oeffnet die Einstellungen (Assistent +
+/// Konto & Sync mit Sync-Badge) — ab V1.3 als Sheet mit Segmentwahl.
 struct OnboardingGearModifier: ViewModifier {
-    @State private var showOnboarding = false
+    @State private var showSettings = false
 
     func body(content: Content) -> some View {
         content
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
                     Button {
-                        showOnboarding = true
+                        showSettings = true
                     } label: {
                         Image(systemName: "gearshape")
                     }
-                    .accessibilityLabel("Einstellungen & Assistent")
+                    .accessibilityLabel("Einstellungen, Konto & Sync")
                 }
             }
-            .fullScreenCover(isPresented: $showOnboarding) {
-                OnboardingWizardView(firstLaunch: false)
+            .sheet(isPresented: $showSettings) {
+                SettingsSheet()
             }
     }
 }

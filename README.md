@@ -68,9 +68,52 @@ kein Login, keine externen Pakete.
   Asset-Katalog `Assets.xcassets/AppIcon.appiconset`, universelles Single-Size-Icon,
   kompiliert via `ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon`).
 
+## Changelog: Anmeldung & Cloud-Sync (Supabase) — V1.3.0
+
+- **Anmeldung vor dem ersten Start**: Die App zeigt nun einen Login-Screen
+  (auch später im Zahnrad erreichbar) mit drei Wegen: *Anmelden*,
+  *Registrieren* (mit „Bitte bestätige die E-Mail“-Hinweis, bis die Supabase-
+  Bestätigungsmail geklickt ist) und *Ohne Konto (Gast)* — der Gastmodus ist
+  exakt das frühere Offline-Verhalten, es fließt kein einziger Supabase-Aufruf.
+- **Session-Persistenz**: Übernimmt das supabase-swift-SDK (Keychain,
+  asymmetrische Tokens) — ein einmal angemeldetes Gerät bleibt angemeldet.
+  Passwort-Reset per Mail ist in „Konto & Sync“ integriert.
+- **Cloud-Sync (nur angemeldet)**: Profil, Rezepte, Plan und Preis-Overrides
+  synchronisieren mit dem Supabase-Projekt. Pull beim App-Start und direkt
+  nach dem Login, Push debounced nach jeder lokalen Änderung sowie beim
+  Wechsel in den Hintergrund. Schema-Upgrade: Plan-Einträge gehören immer zu
+  einer Montagswoche (`week_start`), Slots mehrfach pro Woche trennscharf.
+- **Konflikt-Ordnung**: Vor jedem Upload werden die Server-Stempel der
+  betroffenen Zeilen geholt und mit der Baseline des letzten Syncs
+  verglichen. Nur unveränderte Serverzeilen werden geschrieben; bei
+  parallelen Änderungen von einem zweiten Gerät entsteht ein
+  „Sync-Konflikt“-Badge im Zahnrad statt eines blinden Überschreibens.
+  `updated_at` setzt stets der Datenbank-Trigger — die App schickt ihn nie.
+- **Soft-Delete & Revive**: Löschungen werden als `deleted_at` synchronisiert,
+  Pull zieht gelöschte Zeilen lokal endgültig raus; eine neu belegte
+  Plan-Zelle oder ein neu gesetzter Override belebt die betreffende
+  Serverzeile per Upsert (`deleted_at = null` auf dem Unique-Index) wieder.
+- **Haushalt**: Ein Haushalt wird per reinem INSERT in `households` angelegt —
+  der Datenbank-Trigger macht den Ersteller automatisch Owner. Der Owner sieht
+  in „Konto & Sync“ die Mitgliederliste und kann bestehende Konten per
+  RPC `add_household_member` hinzufügen („Konto nicht gefunden“ und
+  Rechte-Fehler werden verständlich gemeldet).
+- **Offline/Ausfall-Verhalten**: Bei Netzwerkproblemen arbeitet die App
+  stillschweigend lokal weiter und zeigt stattdessen den
+  `-sync-strategie-hinweis` im Zahnrad; nach erneutem Speichern/Start wird
+  nachgesendet.
+- **Preiskatalog bleibt global lesbar**: Die Tabelle `price_catalog` wird von
+  der App nur gelesen (Reader vorbereitet, Beschreibung durch die App ist und
+  bleibt ausgeschlossen). Berechnungen — Kostenschätzung, Budget-Optimierung,
+  Generatoren, „günstigster Preis“ — verwenden ausschließlich validierte
+  Zeilen mit leerem/null `markt`; die 1517 RAW-Crawler-Zeilen („Lidl“,
+  „Netto“, …, teils fehlerhafte Mengen wie „Frische Hefe 3000 ml“) fließen
+  nirgendwo ein und würden nur hinter einem künftigen expliziten
+  Markt-Filter erscheinen.
+
 ## Technisches
 
-- Bundle-ID: `de.cmetka.rezepte`, Version 1.2.0
+- Bundle-ID: `de.cmetka.rezepte`, Version 1.3.0 (Build 4)
 - iOS Deployment Target: 17.0, iPhone, Portrait only
 - SwiftData-Modelle: `Recipe` (Codable-`Ingredient`-Array, Schritte als Text,
   seit 1.1 optional `dauerMin`/`kcal`/`tags`),

@@ -4,6 +4,7 @@ import SwiftData
 struct RecipeDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
+    @EnvironmentObject private var auth: AuthService
     @Query private var profiles: [HouseholdsProfile]
     @Bindable var recipe: Recipe
 
@@ -55,9 +56,9 @@ struct RecipeDetailView: View {
                 .accessibilityLabel("Bearbeiten")
 
                 Button(role: .destructive) {
+                    TrashService.removeRecipe(recipe, context: context,
+                                              loggedIn: auth.isLoggedIn)
                     dismiss()
-                    context.delete(recipe)
-                    try? context.save()
                 } label: {
                     Image(systemName: "trash")
                 }

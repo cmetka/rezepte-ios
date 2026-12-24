@@ -162,13 +162,13 @@ struct ShoppingView: View {
     // MARK: - Preise
 
     private var items: [ShoppingItem] {
-        ShoppingAggregator.aggregate(entries: entries)
+        ShoppingAggregator.aggregate(entries: entries.filter { !$0.isTrashed })
     }
 
     /// Zugehoerige PriceOverride-Entitaet fuer ein Item (sofern vorhanden).
     private func overrideEntry(for item: ShoppingItem) -> PriceOverride? {
         let key = item.name.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
-        return overrides.first { $0.zutatKey == key }
+        return overrides.first { $0.zutatKey == key && !$0.isTrashed }
     }
 
     private func hasManualOverride(_ item: ShoppingItem) -> Bool {
@@ -181,20 +181,24 @@ struct ShoppingView: View {
         let wanted = item.name.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
         guard !wanted.isEmpty else { return nil }
 
-        if let exact = catalogPrices.first(where: { $0.zutatKey == wanted && $0.basisEinheit == item.baseUnit }) {
+        // PREISKATALOG-REGEL: Nur validierte Zeilen (markt leer) in allen
+        // Berechnungen; RAW-Zeilen mit Markt sind bewusst außen vor.
+        let pool = catalogPrices.filter { $0.markt.isEmpty }
+
+        if let exact = pool.first(where: { $0.zutatKey == wanted && $0.basisEinheit == item.baseUnit }) {
             return exact
         }
-        if let exactAnyUnit = catalogPrices.first(where: { $0.zutatKey == wanted }) {
+        if let exactAnyUnit = pool.first(where: { $0.zutatKey == wanted }) {
             return exactAnyUnit
         }
         // Weiche Treffer: Teilstring-Vergleich (z.B. "Champignons" vs. "Champignon"),
         // bevorzugt gleiche Einheit, danach kuerzeste Bezeichnung.
-        let fuzzy = catalogPrices.filter {
+        let fuzzy = pool.filter {
             ($0.basisEinheit == item.baseUnit)
                 && ($0.zutatKey.contains(wanted) || wanted.contains($0.zutatKey))
         }
         if fuzzy.isEmpty {
-            let anyUnit = catalogPrices.filter {
+            let anyUnit = pool.filter {
                 $0.zutatKey.contains(wanted) || wanted.contains($0.zutatKey)
             }
             return anyUnit.min { $0.zutatKey.count < $1.zutatKey.count }
@@ -244,6 +248,7 @@ private struct PriceOverrideSheet: View {
 
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject private var auth: AuthService
 
     @State private var priceInput: String = ""
 
@@ -312,6 +317,7 @@ private struct PriceOverrideSheet: View {
         let key = item.name.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
         if let existing = overrideEntry {
             existing.preis = price
+            existing.deletedAt = nil // Revive, falls zuvor soft-deleted
         } else {
             context.insert(PriceOverride(zutatKey: key, preis: price))
         }
@@ -321,8 +327,7 @@ private struct PriceOverrideSheet: View {
 
     private func restoreCatalog() {
         if let existing = overrideEntry {
-            context.delete(existing)
-            do { try context.save() } catch { /* bewusst auffangen */ }
+            TrashService.removeOverride(existing, context: context, loggedIn: auth.isLoggedIn)
         }
         dismiss()
     }

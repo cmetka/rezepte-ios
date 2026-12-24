@@ -17,12 +17,14 @@ struct RecipesView: View {
     private var filteredOutByAvoid: [Recipe] {
         guard let profile, !profile.gemieden.isEmpty else { return [] }
         return recipes.filter { recipe in
-            AvoidRules.firstHit(categories: profile.gemieden, recipe: recipe) != nil
+            !recipe.isTrashed
+                && AvoidRules.firstHit(categories: profile.gemieden, recipe: recipe) != nil
         }
     }
 
     private var filtered: [Recipe] {
-        var base = recipes.filter { recipe in
+        var base = recipes.filter { !$0.isTrashed }
+        base = base.filter { recipe in
             (!nurGenerierte || recipe.tags.contains("generiert"))
                 && !filteredOutByAvoid.contains(where: { $0.persistentModelID == recipe.persistentModelID })
         }

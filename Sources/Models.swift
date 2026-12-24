@@ -32,6 +32,28 @@ final class Recipe {
     /// Freie Schlagworte, z. B. "viel_fleisch", "schnell", "leicht".
     var tags: [String]
 
+    // V1.3 (Cloud-Sync): Felder passend zur Supabase-Tabelle `recipes`.
+    /// Kategorie/Schlagwort-Ueberschrift (Generator-Archetyp oder leer).
+    var kategorie: String?
+    /// Portionenzahl des Rezepts (optional).
+    var portionen: Int?
+    /// Zubereitungstipp (entspricht `tipp` remote).
+    var notes: String?
+    /// Stabile Wolken-ID fuer Supabase-Sync (uuid-Spalte `recipes.id`).
+    var cloudID: UUID?
+    /// V1.3 Schema-Upgrade: Familien-Sharing (Spalte `household_id`,
+    /// Nullable — Sharing-UI kommt spaeter; Feld nur fuer Paritaet).
+    var householdID: String?
+    /// V1.3: serverseitig gepflegtes `updated_at` (Trigger) — hier nur
+    /// Spiegel des letzten bekannten Stands fuer Konflikt-Vergleiche.
+    var updatedAt: Date?
+    /// V1.3: Soft-Delete (`deleted_at`); echter loakal-Loeschpfad: nach
+    /// Server-Bestaetigung im Pull (`purgeAcknowledged`).
+    var deletedAt: Date?
+
+    /// Rezept ist weich geloescht (wartet auf Sync-Spiegelung).
+    var isTrashed: Bool { deletedAt != nil }
+
     @Relationship(deleteRule: .cascade, inverse: \PlanEntry.recipe)
     var planEntries: [PlanEntry]
 
@@ -40,13 +62,23 @@ final class Recipe {
          steps: String,
          dauerMin: Int? = nil,
          kcal: Int? = nil,
-         tags: [String] = []) {
+         tags: [String] = [],
+         kategorie: String? = nil,
+         portionen: Int? = nil,
+         notes: String? = nil) {
         self.name = name
         self.ingredients = ingredients
         self.steps = steps
         self.dauerMin = dauerMin
         self.kcal = kcal
         self.tags = tags
+        self.kategorie = kategorie
+        self.portionen = portionen
+        self.notes = notes
+        self.cloudID = nil
+        self.householdID = nil
+        self.updatedAt = nil
+        self.deletedAt = nil
         self.planEntries = []
     }
 }
@@ -60,10 +92,32 @@ final class PlanEntry {
 
     var recipe: Recipe?
 
-    init(wochentag: Int, slot: Int, recipe: Recipe?) {
+    // V1.3 (Cloud-Sync, Schema-Upgrade):
+    /// ISO-Montagsdatum "yyyy-MM-dd" der KW dieses Eintrags (Pflichtfeld
+    /// `week_start`, Unique: user_id+week_start+wochentag+slot).
+    var weekStart: String?
+    /// Stable Wolken-ID der Zeile `plan_entries.id`.
+    var cloudID: UUID?
+    /// Haushaltszuordnung (Nullable, Paritaet zur Tabelle).
+    var householdID: String?
+    /// Letzter bekannter Server-Stempel (Trigger `updated_at`).
+    var updatedAt: Date?
+    /// Soft-Delete-Marker (`deleted_at`); Revive via Upsert mit null.
+    var deletedAt: Date?
+
+    /// Zeile ist weich geloescht.
+    var isTrashed: Bool { deletedAt != nil }
+
+    init(wochentag: Int, slot: Int, recipe: Recipe?,
+         weekStart: String? = nil) {
         self.wochentag = wochentag
         self.slot = slot
         self.recipe = recipe
+        self.weekStart = weekStart ?? WeekClock.currentMondayISO()
+        self.cloudID = nil
+        self.householdID = nil
+        self.updatedAt = nil
+        self.deletedAt = nil
     }
 }
 
@@ -110,9 +164,22 @@ final class PriceOverride {
     var zutatKey: String
     var preis: Double
 
+    // V1.3 (Cloud-Sync, Schema-Upgrade):
+    var cloudID: UUID?
+    /// Letzter bekannter Server-Stempel (Trigger `updated_at`).
+    var updatedAt: Date?
+    /// Soft-Delete-Marker (`deleted_at`); Revive via Upsert mit null.
+    var deletedAt: Date?
+
+    /// Zeile ist weich geloescht.
+    var isTrashed: Bool { deletedAt != nil }
+
     init(zutatKey: String, preis: Double) {
         self.zutatKey = zutatKey
         self.preis = preis
+        self.cloudID = nil
+        self.updatedAt = nil
+        self.deletedAt = nil
     }
 }
 
@@ -150,6 +217,10 @@ final class HouseholdsProfile {
     var schwerpunkte: Set<String>
     /// Schritt 5: Kochzeiten ("bis15", "bis30", "bis45", "bis60", "mind60").
     var kochzeiten: Set<String>
+    /// V1.3 (Cloud-Sync): letzter bekannter `updated_at`-Stempel (Server).
+    var updatedAt: Date?
+    /// V1.3 (Schema-Upgrade): Haushalt des Profils (nullable bis families-Sharing).
+    var householdID: String?
 
     init(maerkte: Set<String> = [],
          wochenbudget: Int = 50,
@@ -176,5 +247,38 @@ final class HouseholdsProfile {
         self.gemieden = gemieden
         self.schwerpunkte = schwerpunkte
         self.kochzeiten = kochzeiten
+        self.updatedAt = nil
+        self.householdID = nil
+    }
+}
+
+// MARK: - ISO-Stempel-Bridges (Konflikt-Ordnung ueber Strings)
+
+extension HouseholdsProfile {
+    /// Serverstempel als ISO-String (Sync-Baseline/Vergleich).
+    var updatedAtISO: String? {
+        get { updatedAt.map { SyncClock.isoNow(from: $0) } }
+        set { updatedAt = newValue.flatMap { SyncClock.parseISO($0) } }
+    }
+}
+
+extension Recipe {
+    var updatedAtISO: String? {
+        get { updatedAt.map { SyncClock.isoNow(from: $0) } }
+        set { updatedAt = newValue.flatMap { SyncClock.parseISO($0) } }
+    }
+}
+
+extension PlanEntry {
+    var updatedAtISO: String? {
+        get { updatedAt.map { SyncClock.isoNow(from: $0) } }
+        set { updatedAt = newValue.flatMap { SyncClock.parseISO($0) } }
+    }
+}
+
+extension PriceOverride {
+    var updatedAtISO: String? {
+        get { updatedAt.map { SyncClock.isoNow(from: $0) } }
+        set { updatedAt = newValue.flatMap { SyncClock.parseISO($0) } }
     }
 }
