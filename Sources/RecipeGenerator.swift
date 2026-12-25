@@ -1102,7 +1102,10 @@ enum RecipeGenerator {
         mutating func generiereWoche() -> [PlannedDish] {
             var dishes: [PlannedDish] = []
             for tag in 0..<7 {
-                for slot in 0..<3 {
+                // Pro Tag nur EIN warmes Gericht (Mittag oder Abend, per Seed entschieden);
+                // der andere Warm-Slot bleibt bewusst leer.
+                let warmerSlot = 1 + Int(rng.next() % 2)
+                for slot in [0, warmerSlot] {
                     var fertig: PlannedDish?
                     var entspannt = false
                     for versuch in 0..<16 {
