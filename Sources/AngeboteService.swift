@@ -34,7 +34,7 @@ enum AngeboteService {
 
     private static let throttle: TimeInterval = 6 * 60 * 60
 
-    private static var cache: [String: [AngebotsZeile]] = []
+    private static var cache: [String: [AngebotsZeile]] = [:]
     private static let lock = NSLock()
 
     // MARK: - Zugriff

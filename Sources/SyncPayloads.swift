@@ -8,7 +8,7 @@ import Foundation
 ///   nur so hebelt der Upsert auf dem Unique-Index einen frueheren
 ///   Soft-Delete zuverlaessig wieder auf (Revive).
 enum SyncPayloadJSON {
-    static func set(_ value: String?, forKey key: Key, in container: inout KeyedEncodingContainer<Key>) throws {
+    static func set<K: CodingKey>(_ value: String?, forKey key: K, in container: inout KeyedEncodingContainer<K>) throws {
         if let value {
             try container.encode(value, forKey: key)
         } else {

@@ -45,6 +45,7 @@ struct PillButton: View {
     let emoji: String
     let title: String
     let isActive: Bool
+    var action: () -> Void = {}
     var body: some View {
         HStack(spacing: 6) {
             Text(emoji)
@@ -60,6 +61,8 @@ struct PillButton: View {
             Capsule().strokeBorder(isActive ? Theme.accent : Theme.hairline, lineWidth: 1)
         )
         .foregroundColor(isActive ? Theme.accentText : .primary)
+        .contentShape(Capsule())
+        .onTapGesture(perform: action)
     }
 }
 

@@ -7,7 +7,7 @@ import SwiftData
 /// - Als Owner: E-Mail-Eingabe + „Mitglied hinzufuegen“ via RPC
 ///   `add_household_member` (das Konto muss bereits existieren).
 /// - Nicht-Owner sehen die Karte rein informativ (MitgliedListe).
-private struct HouseholdAdminCard: View {
+struct HouseholdAdminCard: View {
     @Environment(\.modelContext) private var context
     @StateObject private var household = HouseholdService.shared
     @State private var newName = ""

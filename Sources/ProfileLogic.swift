@@ -218,9 +218,9 @@ enum RecipeBadges {
 
         // Dedupliziere identische (Emoji,Titel)-Paare.
         var out: [(emoji: String, titel: String)] = []
-        var pairs = Set<(String, String)>()
-        for pair in result where !pairs.contains((pair.emoji, pair.titel)) {
-            pairs.insert((pair.emoji, pair.titel))
+        var pairs = Set<String>()
+        for pair in result where !pairs.contains(pair.emoji + "\u{1f}" + pair.titel) {
+            pairs.insert(pair.emoji + "\u{1f}" + pair.titel)
             out.append(pair)
         }
         return out
