@@ -12,8 +12,20 @@ enum ProfileOptions {
     // Schritt 1: Maerkte
     static let maerkte: [Opt] = [
         Opt(id: "lidl", emoji: "\u{1f6d2}", titel: "Lidl"),
-        Opt(id: "netto", emoji: "\u{1f6d2}", titel: "Netto")
+        Opt(id: "netto", emoji: "\u{1f6d2}", titel: "Netto"),
+        Opt(id: "aldi_nord", emoji: "\u{1f6d2}", titel: "Aldi Nord"),
+        Opt(id: "aldi_sued", emoji: "\u{1f6d2}", titel: "Aldi S\u00fcd"),
+        Opt(id: "rewe", emoji: "\u{1f6d2}", titel: "REWE"),
+        Opt(id: "penny", emoji: "\u{1f6d2}", titel: "Penny"),
+        Opt(id: "edeka", emoji: "\u{1f6d2}", titel: "Edeka"),
+        Opt(id: "kaufland", emoji: "\u{1f6d2}", titel: "Kaufland")
     ]
+
+    /// Profil-ID -> Anzeigename (fuer Angebots-Badges u. a.).
+    static func marktTitel(_ id: String) -> String {
+        maerkte.first { $0.id == id.lowercased() }?.titel
+            ?? id.prefix(1).uppercased() + id.dropFirst()
+    }
 
     // Schritt 3: Geraete
     static let geraete: [Opt] = [

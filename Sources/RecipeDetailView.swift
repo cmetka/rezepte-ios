@@ -28,6 +28,12 @@ struct RecipeDetailView: View {
                             BadgePill(emoji: badge.element.emoji, title: badge.element.titel)
                         }
                     }
+                    // Angebots-Champion-Hinweis (Tag "angebot:<markt>:<artikel>:<cent>").
+                    if let angebotText = Self.angebotHinweis(tags: recipe.tags) {
+                        Label(angebotText, systemImage: "tag.fill")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(Color.accentColor)
+                    }
                 }
             }
             Section("Zutaten") {
@@ -72,6 +78,21 @@ struct RecipeDetailView: View {
 
     private var badgePills: [(emoji: String, titel: String)] {
         RecipeBadges.badges(for: recipe, profile: profile)
+    }
+
+    /// Parst den Champion-Tag "angebot:<markt>:<artikel>:<cent>" zu einem
+    /// lesbaren Hinweis; nil, wenn keiner gesetzt ist oder 0 Cent.
+    static func angebotHinweis(tags: [String]) -> String? {
+        guard let tag = tags.first(where: { $0.hasPrefix("angebot:") }) else { return nil }
+        let rest = tag.dropFirst("angebot:".count)
+        let teile = rest.split(separator: ":", maxSplits: 2, omittingEmptySubsequences: false)
+        guard teile.count >= 3, let cent = Int(teile[2]), cent > 0 else { return nil }
+        let markt = ProfileOptions.marktTitel(String(teile[0]))
+        let artikel = String(teile[1])
+        let euro = String(format: "%.2f", Double(cent) / 100.0)
+            .replacingOccurrences(of: ".", with: ",")
+        let name = artikel.isEmpty ? "Zutat" : artikel
+        return "Angebot \(markt): \(name) — spart \(euro) €"
     }
 
     private func ingredientLine(_ ingredient: Ingredient) -> String {

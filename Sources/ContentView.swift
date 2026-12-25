@@ -28,6 +28,8 @@ struct ContentView: View {
             MainContextHolder.context = context
             SeedData.seedIfNeeded(context: context)
             CatalogImporter.importIfNeeded(context: context)
+            // Marktpreise (Samstagslauf) frisch holen — offline: Bundles-Asset.
+            await AngeboteService.aktualisiere()
             // Session (Keychain via SDK) restaurieren, bevor das Gate fragt.
             await auth.restoreIfNeeded()
             if auth.isLoggedIn {

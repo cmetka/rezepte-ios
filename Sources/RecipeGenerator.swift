@@ -183,6 +183,13 @@ struct PlannedDish {
     var merkmale: [String]
     var esser: Double
 
+    // Angebots-Champion (v1.4.0): die teuerste Zutat lief im Angebot
+    // eines gewaehlten Markts — Ersparnis ist bereits eingerechnet.
+    var angebotZutat: String?
+    var angebotMarkt: String?
+    var angebotArtikel: String?
+    var angebotErsparnis: Double = 0
+
     var kcalPP: Double {
         zutaten.reduce(0) { $0 + $1.kcalPP }
     }
@@ -441,6 +448,47 @@ enum RecipeGenerator {
         Archetype("mikrowelle", geraete: ["mikrowelle"], 10...25, frueh: 1, mittag: 2, abend: 1),
         Archetype("teig", geraete: ["herd", "kuechenmaschine"], 20...40, frueh: 4)
     ]
+
+    // MARK: Angebots-Champion (v1.4.0)
+
+    /// Passt bei jedem Gericht die teuerste Zutat auf das beste Angebot aus
+    /// den gewaehlten Maerkten an (Preis senken, Info merken). Nur wenn die
+    /// Einheit zur Zutatenbasis passt und wirklich gespart wird.
+    static func angeboteAnwenden(dishes: inout [PlannedDish], maerkte: Set<String>) {
+        guard !maerkte.isEmpty else { return }
+        for di in dishes.indices {
+            guard var champ = dishes[di].zutaten.max(by: {
+                $0.kosten(esser: dishes[di].esser) < $1.kosten(esser: dishes[di].esser)
+            }) else { continue }
+            let zeile = AngeboteService.besteZeile(key: champ.itemKey, maerkte: maerkte)
+            guard let zeile else { continue }
+            // Einheiten-Paarung: stk <-> st, sonst g/ml Deckung.
+            let basisAngebot = champ.basis == "stk" ? "st" : champ.basis
+            guard zeile.basisEinheit == basisAngebot, zeile.menge > 0,
+                  zeile.preisCent > 0 else { continue }
+            let angebotsPreisProBasis = Double(zeile.preisCent) / 100.0 / zeile.menge
+            let alteKosten = champ.kosten(esser: dishes[di].esser)
+            let neueKosten = champ.mengeGesamt(esser: dishes[di].esser)
+                * angebotsPreisProBasis
+            let ersparnis = alteKosten - neueKosten
+            guard ersparnis > 0.01 else { continue }
+            champ.preisProBasis = angebotsPreisProBasis
+            if let zi = dishes[di].zutaten.firstIndex(where: { $0.itemKey == champ.itemKey }) {
+                dishes[di].zutaten[zi] = champ
+            }
+            dishes[di].angebotZutat = champ.name
+            dishes[di].angebotMarkt = zeile.markt
+            dishes[di].angebotArtikel = zeile.artikel.isEmpty ? champ.name : zeile.artikel
+            dishes[di].angebotErsparnis = (ersparnis * 100).rounded() / 100
+        }
+    }
+
+    /// Einzelslot-Variante von `angeboteAnwenden`.
+    static func angebotAnwenden(dish: inout PlannedDish, maerkte: Set<String>) {
+        var eine = [dish]
+        angeboteAnwenden(dishes: &eine, maerkte: maerkte)
+        dish = eine[0]
+    }
 
     // MARK: Pantry
 
@@ -1265,7 +1313,9 @@ enum RecipeGeneratorService {
         seed = seed &+ iteration &* 0x9E37_79B9_7F4A_7C15
         var generator = RecipeGenerator.Generator(pantry: pantry, regeln: regeln,
                                                   seed: seed, existingNames: namen)
-        let dishes = generator.generiereWoche()
+        var dishes = generator.generiereWoche()
+        // Angebots-Champion: teuerste Zutat aufs Angebot der gewaehlten Maerkte.
+        angeboteAnwenden(dishes: &dishes, maerkte: profile?.maerkte ?? [])
 
         // Alten Plan leeren (Rezepte bleiben in der Bibliothek) — eingeloggte
         // Konten via Soft-Delete, damit der Sync die Loeschung spiegelt.
@@ -1311,6 +1361,9 @@ enum RecipeGeneratorService {
         guard let dish = generator.generiereErsatz(tag: tag, slot: slot) else {
             return generator.hints.first
         }
+        // Angebots-Champion auch bei Alternativen.
+        var dish = dish
+        angebotAnwenden(dish: &dish, maerkte: profile?.maerkte ?? [])
         // Alten Eintrag entfernen, neuen schreiben (soft, wenn synchronisiert).
         if let alt = bestehende.first(where: { $0.wochentag == tag && $0.slot == slot && !$0.isTrashed }) {
             TrashService.removePlanEntry(alt, context: context, loggedIn: loggedIn)
@@ -1328,6 +1381,11 @@ enum RecipeGeneratorService {
             var tags = ["generiert", d.archetyp]
             tags.append(contentsOf: d.merkmale)
             if d.dauerMin <= 30 { tags.append("schnell") }
+            // Angebots-Champion als Tag transportieren (Anzeige im Detail).
+            if d.angebotErsparnis > 0, let markt = d.angebotMarkt {
+                let artikel = d.angebotArtikel ?? ""
+                tags.append("angebot:\(markt):\(artikel):\(Int((d.angebotErsparnis * 100).rounded()))")
+            }
             let rezept = Recipe(
                 name: d.name,
                 ingredients: zutaten,
