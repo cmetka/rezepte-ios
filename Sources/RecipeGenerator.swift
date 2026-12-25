@@ -372,7 +372,7 @@ enum RecipeGenerator {
         return .sonst
     }
 
-    /// Gesch\u00e4tzte kcal je Basiseinheit (g/ml) bzw. je St\u00fcck.
+    /// Geschätzte kcal je Basiseinheit (g/ml) bzw. je Stück.
     static func kcalJeBasis(fuer item: PantryItem) -> Double {
         let z = item.key
         switch item.klasse {
@@ -387,7 +387,7 @@ enum RecipeGenerator {
         case .pflanzProtein:
             return z.contains("tofu") ? 1.5 : 1.2
         case .ei:
-            return 75 // je St\u00fcck
+            return 75 // je Stück
         case .kaeseMilch:
             if containsAny(z, kaeseWords) { return 3.5 }
             if z.contains("sahne") { return 3.0 }
@@ -424,7 +424,7 @@ enum RecipeGenerator {
         words.contains { text.contains($0) }
     }
 
-    // MARK: Archetypenkatalog (13 St\u00fcck)
+    // MARK: Archetypenkatalog (13 Stück)
 
     static let archetypen: [Archetype] = [
         Archetype("pasta", geraete: ["herd"], 25...40, mittag: 3, abend: 3),
@@ -479,7 +479,7 @@ enum RecipeGenerator {
         return pool
     }
 
-    // MARK: Zulassung (Ern\u00e4hrung + "Nie auf den Teller", auch versteckt)
+    // MARK: Zulassung (Ernährung + "Nie auf den Teller", auch versteckt)
 
     static func erlaubt(_ item: PantryItem, regeln: Rules) -> Bool {
         switch item.klasse {
@@ -745,7 +745,7 @@ enum RecipeGenerator {
             return unt + rng.below(obe - unt + 1)
         }
 
-        // MARK: Fr\u00fcst\u00fccks-Varianten
+        // MARK: Früstücks-Varianten
 
         private mutating func komponiereFruehstueck(arch: Archetype, tag: Int, entspannt: Bool) -> PlannedDish? {
             switch arch.id {
@@ -804,18 +804,18 @@ enum RecipeGenerator {
             var schritte: [String] = []
             if let f = flocken, let fz = rows.first(where: { $0.itemKey == f.key }) {
                 let (menge, _) = fz.angezeigteMenge(esser: regeln.esser)
-                schritte.append("\(fz.name) (\(menge) \(einheitText(fz.basis))) in eine Sch\u00fcssel geben.")
+                schritte.append("\(fz.name) (\(menge) \(einheitText(fz.basis))) in eine Schüssel geben.")
             }
             if let bz = rows.first(where: { $0.itemKey == basisItem.key }) {
                 let (menge, _) = bz.angezeigteMenge(esser: regeln.esser)
-                schritte.append("\(bz.name) (\(menge) \(einheitText(bz.basis))) dar\u00fcber verteilen.")
+                schritte.append("\(bz.name) (\(menge) \(einheitText(bz.basis))) darüber verteilen.")
             }
             schritte.append("Obst waschen, klein schneiden und auf der Bowl anrichten.")
             if let s = suess, let sz = rows.first(where: { $0.itemKey == s.key }) {
                 let (menge, _) = sz.angezeigteMenge(esser: regeln.esser)
-                schritte.append("Mit \(sz.name) (\(menge) \(einheitText(sz.basis))) s\u00fc\u00dfen und sofort genie\u00dfen.")
+                schritte.append("Mit \(sz.name) (\(menge) \(einheitText(sz.basis))) süßen und sofort genießen.")
             } else {
-                schritte.append("Nach Geschmack w\u00fcrzen und sofort genie\u00dfen.")
+                schritte.append("Nach Geschmack würzen und sofort genießen.")
             }
             return PlannedDish(tag: tag, slot: 0, archetyp: "bowl", name: name,
                                zutaten: rows, schritte: schritte, dauerMin: 10,
@@ -860,13 +860,13 @@ enum RecipeGenerator {
                     let (m2Menge, m2U) = mz2.angezeigteMenge(esser: regeln.esser)
                     satz += " und \(mz2.name) (\(m2Menge) \(m2U))"
                 }
-                schritte.append(satz + " glatt r\u00fchren.")
+                schritte.append(satz + " glatt rühren.")
             } else {
                 return nil
             }
             schritte.append("Teig 5 Minuten quellen lassen.")
             if let oe = pantry.finde({ $0.klasse == .fett && $0.key.contains("\u{f6}l") }) {
-                schritte.append("Pfanne mit wenig \u00d6l ausstreichen und goldbraune Pfannkuchen beidseitig backen.")
+                schritte.append("Pfanne mit wenig Öl ausstreichen und goldbraune Pfannkuchen beidseitig backen.")
             } else {
                 schritte.append("Pfannkuchen in der beschichteten Pfanne beidseitig goldbraun backen.")
             }
@@ -905,9 +905,9 @@ enum RecipeGenerator {
             var schritte: [String] = []
             if let ez = rows.first(where: { $0.itemKey == ei.key }) {
                 let (e, eU) = ez.angezeigteMenge(esser: regeln.esser)
-                schritte.append("\(ez.name) (\(e) \(eU)) verquirlen und mit Salz und Pfeffer w\u00fcrzen.")
+                schritte.append("\(ez.name) (\(e) \(eU)) verquirlen und mit Salz und Pfeffer würzen.")
             }
-            schritte.append("In der Pfanne bei mittlerer Hitze stocken lassen und dabei r\u00fchrig bleiben.")
+            schritte.append("In der Pfanne bei mittlerer Hitze stocken lassen und dabei rührig bleiben.")
             if let bz = brot.flatMap({ b in rows.first(where: { $0.itemKey == b.key }) }) {
                 let (m, u) = bz.angezeigteMenge(esser: regeln.esser)
                 schritte.append("\(bz.name) (\(m) \(u)) dazu servieren.")
@@ -928,8 +928,8 @@ enum RecipeGenerator {
             case "bowl":
                 return "\(prot.name)-Bowl mit \(veg1.name) und \(veg2.name)"
             case "suppe":
-                return "Kr\u00e4ftigere Topf mit \(prot.name) und \(veg1.name)"
-                    .replacingOccurrences(of: "Kr\u00e4ftigere", with: "Kr\u00e4ftiger")
+                return "Kräftigere Topf mit \(prot.name) und \(veg1.name)"
+                    .replacingOccurrences(of: "Kräftigere", with: "Kräftiger")
             case "pfanne":
                 return "Pfanne: \(prot.name) mit \(veg1.name) und \(veg2.name)"
             case "ofen":
@@ -975,72 +975,72 @@ enum RecipeGenerator {
             case "pasta":
                 if let s = sattTxt { schritte.append("\(s) in reichlich Salzwasser al dente kochen.") }
                 schritte.append("\(protTxt) in hei\u{df}er Pfanne scharf anbraten.")
-                schritte.append("\(veg1Txt) und \(veg2Txt) zugeben und 5\u20138 Minuten mitbraten.")
+                schritte.append("\(veg1Txt) und \(veg2Txt) zugeben und 5–8 Minuten mitbraten.")
                 if let s = sattTxt { schritte.append("Nudeln abgie\u{df}en, unter das Pfannengut heben.") }
-                schritte.append("Mit Salz, Pfeffer und den zugesetzten Gew\u00fcrzen abschmecken und servieren.")
+                schritte.append("Mit Salz, Pfeffer und den zugesetzten Gewürzen abschmecken und servieren.")
             case "auflauf":
                 if let s = sattTxt { schritte.append("\(s) nach Packungsanleitung vorkochen und in eine gefettete Form geben.") }
-                schritte.append("\(protTxt) w\u00fcrzen und auf dem Boden verteilen.")
-                schritte.append("\(veg1Txt) und \(veg2Txt) kleinschneiden und dar\u00fcber streuen.")
-                schritte.append("Im vorgeheizten Backofen bei 200 \u{b0}C \u00fcberbacken, bis die Oberseite goldbraun ist.")
+                schritte.append("\(protTxt) würzen und auf dem Boden verteilen.")
+                schritte.append("\(veg1Txt) und \(veg2Txt) kleinschneiden und darüber streuen.")
+                schritte.append("Im vorgeheizten Backofen bei 200 \u{b0}C überbacken, bis die Oberseite goldbraun ist.")
                 schritte.append("Kurz ruhen lassen und direkt aus der Form servieren.")
             case "bowl":
-                if let s = sattTxt { schritte.append("\(s) nach Packung kochen und abk\u00fchlen lassen \u2014 sie bilden die Basis.") }
-                schritte.append("\(protTxt) mit den Gew\u00fcrzen marinieren bzw. garen und auf die Bowl geben.")
+                if let s = sattTxt { schritte.append("\(s) nach Packung kochen und abkühlen lassen — sie bilden die Basis.") }
+                schritte.append("\(protTxt) mit den Gewürzen marinieren bzw. garen und auf die Bowl geben.")
                 schritte.append("\(veg1Txt) und \(veg2Txt) waschen, schneiden und daneben anrichten.")
-                schritte.append("Mit \u00d6l, Salz und Pfeffer sowie einer Extra-Prise der Gew\u00fcrze abschmecken.")
+                schritte.append("Mit Öl, Salz und Pfeffer sowie einer Extra-Prise der Gewürze abschmecken.")
             case "suppe":
-                schritte.append("\(veg1Txt) und \(veg2Txt) waschen, putzen und w\u00fcrfeln.")
-                schritte.append("Zwiebelw\u00fcrfel in \u00d6l glasig d\u00fcnsten, dann das Gem\u00fcse kurz mitr\u00f6sten.")
-                schritte.append("\(protTxt) zugeben, mit Wasser abl\u00f6schen und 25\u201335 Minuten sanft k\u00f6cheln.")
+                schritte.append("\(veg1Txt) und \(veg2Txt) waschen, putzen und würfeln.")
+                schritte.append("Zwiebelwürfel in Öl glasig dünsten, dann das Gemüse kurz mitrösten.")
+                schritte.append("\(protTxt) zugeben, mit Wasser ablöschen und 25–35 Minuten sanft köcheln.")
                 if let s = sattTxt { schritte.append("\(s) in der letzten Zeit mitgaren lassen.") }
-                schritte.append("Mit Salz, Pfeffer und Gew\u00fcrzen abschmecken und hei\u{df} servieren.")
+                schritte.append("Mit Salz, Pfeffer und Gewürzen abschmecken und hei\u{df} servieren.")
             case "pfanne":
-                schritte.append("\(protTxt) in der Pfanne rundum anbraten und w\u00fcrzen.")
+                schritte.append("\(protTxt) in der Pfanne rundum anbraten und würzen.")
                 schritte.append("\(veg1Txt) und \(veg2Txt) zugeben, bissfest garen lassen.")
                 if let s = sattTxt { schritte.append("\(s) separat garen und dazuservieren.") }
                 schritte.append("Alles auf Tellern anrichten und sofort genie\u{df}en.")
             case "ofen":
                 schritte.append("Backofen auf 200 \u{b0}C Vorheizen (Ober-/Unterhitze).")
-                schritte.append("\(protTxt) w\u00fcrzen und in eine ofenfeste Form legen.")
-                schritte.append("\(veg1Txt) und \(veg2Txt) grob schneiden, mit \u00d6l vermengen und dazulegen.")
+                schritte.append("\(protTxt) würzen und in eine ofenfeste Form legen.")
+                schritte.append("\(veg1Txt) und \(veg2Txt) grob schneiden, mit Öl vermengen und dazulegen.")
                 if let s = sattTxt { schritte.append("\(s) gleich mit in die Form geben.") }
-                schritte.append("30\u201345 Minuten garen, bis alles sch\u00f6n Farbe genommen hat.")
+                schritte.append("30–45 Minuten garen, bis alles schön Farbe genommen hat.")
             case "curry":
                 schritte.append("\(veg1Txt) und \(veg2Txt) waschen und mundgerecht schneiden.")
-                schritte.append("Gew\u00fcrze im \u00d6l kurz aufsch\u00fctten, dann \(protTxt) rundum anbraten.")
-                schritte.append("Mit Wasser abl\u00f6schen und zugedeckt 20\u201330 Minuten sanft simmern.")
+                schritte.append("Gewürze im Öl kurz aufschütten, dann \(protTxt) rundum anbraten.")
+                schritte.append("Mit Wasser ablöschen und zugedeckt 20–30 Minuten sanft simmern.")
                 if let s = sattTxt { schritte.append("\(s) separat nach Packung kochen.") }
                 schritte.append("Curry abschmecken und mit der Beilage servieren.")
             case "salatwarm":
-                schritte.append("\(protTxt) w\u00fcrzen und in der Pfanne kross braten.")
+                schritte.append("\(protTxt) würzen und in der Pfanne kross braten.")
                 schritte.append("\(veg1Txt) und \(veg2Txt) kurz mitbraten, dass sie warm aber knackig bleiben.")
                 if let s = sattTxt { schritte.append("\(s) darauf verteilen.") }
-                schritte.append("Mit \u00d6l, Salz und Pfeffer sowie den Gew\u00fcrzen abschmecken und lauwarm servieren.")
+                schritte.append("Mit Öl, Salz und Pfeffer sowie den Gewürzen abschmecken und lauwarm servieren.")
             case "fritteuse":
-                schritte.append("\(protTxt) w\u00fcrzen und in den Korb der Hei\u{df}luftfritteuse geben.")
-                schritte.append("Bei 180\u2013200 \u{b0}C rund 20 Minuten knusprig garen, zwischendurch wenden.")
+                schritte.append("\(protTxt) würzen und in den Korb der Hei\u{df}luftfritteuse geben.")
+                schritte.append("Bei 180–200 \u{b0}C rund 20 Minuten knusprig garen, zwischendurch wenden.")
                 if let s = sattTxt { schritte.append("\(s) mit in die Fritteuse bzw. dazu backen.") }
                 schritte.append("\(veg1Txt) waschen und als frische Beilage dazuservieren.")
                 schritte.append("Hei\u{df} servieren.")
             case "schnellkochtopf":
-                schritte.append("Topf vorheizen, \(protTxt) darin anr\u00f6sten.")
-                schritte.append("\(veg1Txt) und \(veg2Txt) zugeben und kurz mitd\u00fcnsten.")
+                schritte.append("Topf vorheizen, \(protTxt) darin anrösten.")
+                schritte.append("\(veg1Txt) und \(veg2Txt) zugeben und kurz mitdünsten.")
                 if let s = sattTxt { schritte.append("\(s) mit Wasser zugeben.") } else { schritte.append("Mit Wasser aufgie\u{df}en.") }
-                schritte.append("Unter Druck 15\u201320 Minuten garen, Druck nat\u00fcrlich entweichen lassen.")
+                schritte.append("Unter Druck 15–20 Minuten garen, Druck natürlich entweichen lassen.")
                 schritte.append("Abschmecken und warm servieren.")
             case "grill":
-                schritte.append("Grill auf mittlere Hitze bringen, Rost \u00f6len.")
-                schritte.append("\(protTxt) w\u00fcrzen und rundum grillen.")
+                schritte.append("Grill auf mittlere Hitze bringen, Rost ölen.")
+                schritte.append("\(protTxt) würzen und rundum grillen.")
                 schritte.append("\(veg1Txt) und \(veg2Txt) in Alufolie bzw. auf dem Rost mitgrillen.")
-                if let s = sattTxt { schritte.append("\(s) dazuservieren bzw. auf dem Grill erw\u00e4rmen.") }
+                if let s = sattTxt { schritte.append("\(s) dazuservieren bzw. auf dem Grill erwärmen.") }
                 schritte.append("Vom Grill nehmen, kurz ruhen lassen und servieren.")
             case "mikrowelle":
-                schritte.append("\(protTxt) w\u00fcrzen und in ein mikrowellenfestes Gef\u00e4\u00df geben.")
+                schritte.append("\(protTxt) würzen und in ein mikrowellenfestes Gefäß geben.")
                 schritte.append("\(veg1Txt) und \(veg2Txt) klein schneiden und zugeben.")
-                if let s = sattTxt { schritte.append("\(s) zuf\u00fcgen, sonst etwas Wasser angießen.") }
-                schritte.append("Abgedeckt bei 600\u2013800 Watt rund 10\u201315 Minuten garen, einmal umr\u00fchren.")
-                schritte.append("Abschmecken und direkt aus dem Gef\u00e4\u00df servieren.")
+                if let s = sattTxt { schritte.append("\(s) zufügen, sonst etwas Wasser angießen.") }
+                schritte.append("Abgedeckt bei 600–800 Watt rund 10–15 Minuten garen, einmal umrühren.")
+                schritte.append("Abschmecken und direkt aus dem Gefäß servieren.")
             default:
                 schritte.append("\(protTxt) garen, \(veg1Txt) und \(veg2Txt) zugeben und gemeinsam fertig kochen.")
                 if let s = sattTxt { schritte.append("\(s) dazu servieren.") }
@@ -1138,7 +1138,7 @@ enum RecipeGenerator {
                 }
             }
             guard var dish = fertig else {
-                hints.append("F\u00fcr diesen Slot lie\u00df sich keine Alternative finden.")
+                hints.append("Für diesen Slot ließ sich keine Alternative finden.")
                 return nil
             }
             stimmKcal(dish: &dish)
@@ -1178,7 +1178,7 @@ enum RecipeGenerator {
                 }
                 guard let di = besterIdx, let zi = besteZeile else { break }
                 let alt = dishes[di].zutaten[zi]
-                // Billigste zul\u00e4ssige Alternative gleicher Klasse, sonst pflanzlich.
+                // Billigste zulässige Alternative gleicher Klasse, sonst pflanzlich.
                 var pool = pantry.items.filter {
                     $0.klasse == alt.klasse && $0.key != alt.itemKey &&
                     RecipeGenerator.erlaubt($0, regeln: regeln)
@@ -1204,7 +1204,7 @@ enum RecipeGenerator {
                     _ = usedKeys.remove(alt.itemKey)
                     usedKeys.insert(ersatz.key)
                 } else {
-                    // Massnahme 2: Protein etwas senken, S\u00e4ttigungsbeilage erh\u00f6hen.
+                    // Massnahme 2: Protein etwas senken, Sättigungsbeilage erhöhen.
                     for i in dishes[di].zutaten.indices {
                         let k = dishes[di].zutaten[i].klasse
                         if k == .fleisch || k == .fisch || k == .pflanzProtein || k == .ei {
@@ -1218,15 +1218,15 @@ enum RecipeGenerator {
             }
             let summe = dishes.reduce(0, { $0 + $1.kosten })
             if summe > budget {
-                hints.append(String(format: "Budget: %.2f \u{20ac} \u{fc}ber dem Wochenbudget \u{2014} im Katalog lie\u00df sich kein g\u00fcnstigerer Mix finden.", summe - budget))
+                hints.append(String(format: "Budget: %.2f \u{20ac} \u{fc}ber dem Wochenbudget \u{2014} im Katalog ließ sich kein günstigerer Mix finden.", summe - budget))
             }
         }
     }
 
-    /// Kleiner Slot-Helper f\u00fcr Hinweistexte.
+    /// Kleiner Slot-Helper für Hinweistexte.
     enum PlanSlots {
         static let tage = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"]
-        static let slots = ["Fr\u00fcgst\u00fcck", "Mittag", "Abend"]
+        static let slots = ["Frügstück", "Mittag", "Abend"]
 
         static func tagNaeme(_ i: Int) -> String {
             tage[max(0, min(6, i))]
@@ -1284,7 +1284,7 @@ enum RecipeGeneratorService {
                              loggedIn: Bool = false) -> String? {
         let pantry = RecipeGenerator.ladePantry(context: context)
         guard !pantry.items.isEmpty else {
-            return "Kein Preiskatalog vorhanden \u2014 der Generator braucht Artikel aus dem Katalog."
+            return "Kein Preiskatalog vorhanden — der Generator braucht Artikel aus dem Katalog."
         }
         let regeln = Rules.aus(profile: profile)
         let bestehende = ((try? context.fetch(FetchDescriptor<PlanEntry>())) ?? [])
@@ -1303,7 +1303,7 @@ enum RecipeGeneratorService {
         seed = seed &+ UInt64(tag * 10 + slot + 1) &+ iteration &* 0x9E37_79B9_7F4A_7C15
         var generator = RecipeGenerator.Generator(pantry: pantry, regeln: regeln,
                                                   seed: seed, existingNames: namen)
-        // Wochenvorschau: schon geplante Hauptzutaten f\u00fcr die Abwechslung meiden.
+        // Wochenvorschau: schon geplante Hauptzutaten für die Abwechslung meiden.
         generator.usedKeys = belegtKeys
         guard let dish = generator.generiereErsatz(tag: tag, slot: slot) else {
             return generator.hints.first
