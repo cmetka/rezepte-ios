@@ -29,7 +29,7 @@ enum WeekClock {
     static func isNewer(_ candidate: String?, than baseline: String?) -> Bool {
         switch (candidate, baseline) {
         case let (c?, b?): return c > b
-        case (?_, nil): return true
+        case (_?, nil): return true
         default: return false
         }
     }

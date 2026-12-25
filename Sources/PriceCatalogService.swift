@@ -85,8 +85,8 @@ final class LocalPriceCatalogService: PriceCatalogService {
             let preisNorm = fields[3].replacingOccurrences(of: ",", with: ".")
             let preisValue = Double(preisNorm)
             let mengeNorm = fields[4].replacingOccurrences(of: ",", with: ".")
-            var mengeValue = Double(mengeNorm)
-            guard let preisValue, let mengeValue, mengeValue > 0 else { continue }
+            var mengeValue = Double(mengeNorm) ?? 0
+            guard let preisValue, mengeValue > 0 else { continue }
 
             // Auf Basiseinheit (g/ml/stk) skalieren, damit der Grundpreis stimmt.
             let einheitRaw = fields[5].lowercased().trimmingCharacters(in: .whitespaces)

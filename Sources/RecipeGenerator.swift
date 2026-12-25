@@ -111,7 +111,9 @@ final class PantryItem {
             name = roh
         }
         key = cp.zutatKey
-        kategorie = cp.kategorie.lowercased()
+        // CSV hat keine Kategorie-Spalte; Klassifikation laeuft rein ueber
+        // die Stichwort-Heuristik in classify().
+        kategorie = ""
         basis = cp.basisEinheit
         preisProBasis = cp.preisProBasis
         klasse = RecipeGenerator.classify(zutatKey: cp.zutatKey, kategorie: kategorie)
@@ -332,7 +334,7 @@ enum RecipeGenerator {
 
         func wordsStarting(exact prefixes: [String]) -> Bool {
             let parts = z.split { $0 == " " || $0 == "-" || $0 == "," }
-            return parts.contains { w in prefixes.contains(w) }
+            return parts.contains { w in prefixes.contains(String(w)) }
         }
 
         // Fisch zuerst (liegt teils in der Fleisch-Kategorie, z. B. "Fischst\u{e4}bchen").
@@ -1315,7 +1317,7 @@ enum RecipeGeneratorService {
                                                   seed: seed, existingNames: namen)
         var dishes = generator.generiereWoche()
         // Angebots-Champion: teuerste Zutat aufs Angebot der gewaehlten Maerkte.
-        angeboteAnwenden(dishes: &dishes, maerkte: profile?.maerkte ?? [])
+        RecipeGenerator.angeboteAnwenden(dishes: &dishes, maerkte: profile?.maerkte ?? [])
 
         // Alten Plan leeren (Rezepte bleiben in der Bibliothek) — eingeloggte
         // Konten via Soft-Delete, damit der Sync die Loeschung spiegelt.
@@ -1362,17 +1364,17 @@ enum RecipeGeneratorService {
             return generator.hints.first
         }
         // Angebots-Champion auch bei Alternativen.
-        var dish = dish
-        angebotAnwenden(dish: &dish, maerkte: profile?.maerkte ?? [])
+        var dishNeu = dish
+        RecipeGenerator.angebotAnwenden(dish: &dishNeu, maerkte: profile?.maerkte ?? [])
         // Alten Eintrag entfernen, neuen schreiben (soft, wenn synchronisiert).
         if let alt = bestehende.first(where: { $0.wochentag == tag && $0.slot == slot && !$0.isTrashed }) {
             TrashService.removePlanEntry(alt, context: context, loggedIn: loggedIn)
         }
-        schreibe(dishes: [dish], context: context)
+        schreibe(dishes: [dishNeu], context: context)
         return generator.hints.first
     }
 
-    private static func schreibe(dishes: [RecipeGenerator.PlannedDish], context: ModelContext) {
+    private static func schreibe(dishes: [PlannedDish], context: ModelContext) {
         for d in dishes {
             let zutaten = d.zutaten.map { z in
                 let (menge, einheit) = z.angezeigteMenge(esser: d.esser)

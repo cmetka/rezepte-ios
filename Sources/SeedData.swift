@@ -12,11 +12,11 @@ enum SeedData {
     }
 
     private static func recipe(_ name: String,
-                               ingredients: [(String, String, String)],
-                               steps: String,
                                dauerMin: Int? = nil,
                                kcal: Int? = nil,
-                               tags: [String] = []) -> Recipe {
+                               tags: [String] = [],
+                               ingredients: [(String, String, String)],
+                               steps: String) -> Recipe {
         Recipe(
             name: name,
             ingredients: ingredients.map { Ingredient(amount: $0.0, unit: $0.1, name: $0.2) },
